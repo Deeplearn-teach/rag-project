@@ -72,7 +72,6 @@ pwsh -NoProfile -File test\bench_sweep.ps1             # 批量扫描
 
 > **修复后请重跑 `check_defects.py` 与 `check_ids.py`**，
 > 它们会分别输出 `[OK]` 和「未观察到销毁」，可作为验收依据。
-> 完整修复方案见 `docs/03_optimization_and_ui_roadmap.md`。
 
 ---
 

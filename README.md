@@ -16,9 +16,9 @@
 ## 目录结构
 ```
 rag_project/
-├─ portable_python/       # 绿色便携 Python（预装全部依赖）
-├─ models/                # 本地离线模型（bge-m3 / bge-reranker-v2-m3）
-├─ img/                   # 错题截图、用户上传图片
+├─ portable_python/       # 绿色便携 Python（预装全部依赖）  ⚠️ 未随仓库分发
+├─ models/                # 本地离线模型（bge-m3 / bge-reranker-v2-m3）  ⚠️ 未随仓库分发
+├─ img/                   # 错题截图、用户上传图片（自动生成）
 ├─ vault/                 # ⭐ 绑定的 Obsidian 库（把笔记 .md 放这里，用 Obsidian 打开本文件夹）
 ├─ chroma_db/             # 自动生成：本地向量数据库
 ├─ vault_dir.txt          # 自动生成：记录当前绑定的 Obsidian 库路径（可改）
@@ -32,6 +32,108 @@ rag_project/
 ├─ install_deps.bat       # 仅安装依赖（不下载 Python、不下载模型）
 └─ start_app.bat          # 一键启动
 ```
+
+> ⚠️ **`portable_python/`（约 1.5 GB / 5.9 万文件）与 `models/`（约 4.4 GB）因体积远超 GitHub 限制，未包含在仓库中**，已在 `.gitignore` 内排除。请按下节「从 GitHub 克隆后如何跑起来」自行准备。
+
+## 🚀 从 GitHub 克隆后如何跑起来
+
+> 仓库只含**源码 + 文档 + 测试**（约 100 KB）。`portable_python/` 与 `models/` 因体积原因不在仓库里，需自行准备。
+
+### 第 1 步：克隆
+
+```powershell
+git clone https://github.com/Deeplearn-teach/rag-project.git
+cd rag-project
+```
+
+### 第 2 步：准备 Python 环境（二选一）
+
+**方式 A —— 用系统 Python（推荐，最简单）**
+
+要求 Python **3.10**（3.9–3.11 也可，`requirements.txt` 中 `numpy<2.0` 对更高版本可能不兼容）。
+
+```powershell
+python --version          # 确认是 3.10.x
+python -m pip install -r requirements.txt
+```
+
+> `requirements.txt` **不含 torch**。请按你的显卡单独安装：
+
+```powershell
+# 有 NVIDIA 显卡（CUDA 12.1）
+python -m pip install torch --index-url https://download.pytorch.org/whl/cu121
+
+# 无 NVIDIA 显卡（CPU 版，体积小）
+python -m pip install torch --index-url https://pypi.org/simple
+```
+
+**方式 B —— 用便携 Python**
+
+把一份 `portable_python/`（自带 `python.exe`）放进项目根，然后双击 `install_deps.bat`，脚本会自动装好全部依赖（含按显卡自动选 torch）。
+
+### 第 3 步：下载离线模型 ⭐ 必需
+
+把两个模型放到 `models/` 下，目录名必须完全一致：
+
+```
+models/
+├─ bge-m3/                  # 嵌入模型（约 2.14 GB）
+└─ bge-reranker-v2-m3/      # 重排模型（约 2.14 GB）
+```
+
+获取方式（任选）：
+
+**方式 A —— 用 HuggingFace 命令行下载**
+
+```powershell
+python -m pip install -U "huggingface_hub[cli]"
+
+# 国内建议先设镜像
+$env:HF_ENDPOINT = "https://hf-mirror.com"
+
+huggingface-cli download BAAI/bge-m3 --local-dir models/bge-m3
+huggingface-cli download BAAI/bge-reranker-v2-m3 --local-dir models/bge-reranker-v2-m3
+```
+
+**方式 B —— 网页手动下载**
+
+- https://huggingface.co/BAAI/bge-m3
+- https://huggingface.co/BAAI/bge-reranker-v2-m3
+
+点 **Files and versions**，把 `config.json`、`tokenizer.json`、`tokenizer_config.json`、`special_tokens_map.json`、`sentencepiece.bpe.model`、`pytorch_model.bin`（或 `model.safetensors`）全部下载到对应目录。
+
+> ⚠️ 目录结构必须严格是 `models/bge-m3/...`，不能是 `models/bge-m3/bge-m3/...`（多套一层会导致加载失败）。
+
+### 第 4 步：启动
+
+```powershell
+# 用系统 Python
+python -m streamlit run web_ui.py
+
+# 或用便携 Python
+.\portable_python\python.exe -m streamlit run web_ui.py
+```
+
+浏览器打开 **http://127.0.0.1:8501**。
+
+> `start_app.bat` 会优先找 `portable_python\python.exe`，找不到则回退到系统 `python`，所以两种环境都能直接双击启动。
+
+### 第 5 步：填 DeepSeek Key（可选）
+
+- 纯本地检索：**不用填**。侧栏关掉「启用 AI 联网问答」即可完全离线。
+- 需要 AI 问答：在侧栏填写 Key，或设环境变量 `DEEPSEEK_API_KEY`。
+
+### 常见问题
+
+| 现象 | 原因与解决 |
+|---|---|
+| `ImportError: FlagEmbedding` | 依赖没装全，重跑 `pip install -r requirements.txt` |
+| `OSError: ... models/bge-m3` | 模型没下载或目录层级不对，检查 `models/bge-m3/config.json` 是否存在 |
+| `numpy` 相关报错 | numpy 2.x 不兼容，执行 `pip install "numpy<2.0"` |
+| 入库极慢 | 装成了 CPU 版 torch。`python -c "import torch;print(torch.cuda.is_available())"` 应为 `True` |
+| 中文乱码 / emoji 报错 | Windows 控制台编码问题，先执行 `chcp 65001`，或设 `PYTHONUTF8=1` |
+
+---
 
 ## 🗂️ Obsidian 库绑定（前端「文件选择」数据源）
 系统默认把项目内的 **`vault/`** 目录当作 Obsidian 库。用法：
@@ -55,7 +157,7 @@ rag_project/
 3. **vector_pipeline.py** — 离线加载 BGE-M3 / Reranker；自动检测 CUDA；批量入库；召回 + 重排；返回结构化结果。
 4. **llm_api.py** — 唯一联网模块；读文本 + 读 meta 图片，图文一起送 DeepSeek 多模态。
 
-## 首次部署（本机）
+## 首次部署（已有 `portable_python/` 与 `models/` 的本机）
 1. 确认已放入 `portable_python/` 与 `models/`（bge-m3 / bge-reranker-v2-m3）。
 2. 双击 `install_deps.bat` 安装全部依赖。
    - 该脚本**自带 pip 引导**：便携 Python 若缺 pip，会自动下载 `get-pip.py` 装好。
@@ -68,7 +170,9 @@ rag_project/
 > ℹ️ 测试环境装的是 **CPU 版 torch**，功能完全一致，仅大批量入库较慢。
 
 ## 二次分发（给别人用）
-完整拷贝整个 `rag_project` 文件夹，对方无需装 Python / 模型 / 依赖 / 配置环境，直接双击 `start_app.bat`。
+完整拷贝整个 `rag_project` 文件夹（**含 `portable_python/` 与 `models/`**），对方无需装 Python / 模型 / 依赖 / 配置环境，直接双击 `start_app.bat`。
+
+> ℹ️ 这与「从 GitHub 克隆」不同：GitHub 仓库只有源码，clone 后需按上文自行准备 Python 与模型；而**整文件夹拷贝**是真正零配置的绿色分发方式。
 > ⚠️ 分发前请清空自己的 DeepSeek Key（前端点「清除 Key」，或手动清 config.py / start_app.bat / 环境变量）。
 
 ## 扩展开发

@@ -39,6 +39,8 @@ rag_project/
 
 > 仓库只含**源码 + 文档 + 测试**（约 100 KB）。`portable_python/` 与 `models/` 因体积原因不在仓库里，需自行准备。
 
+> 🔐 **密钥安全**：DeepSeek Key 保存在项目根 `key.txt`（已被 `.gitignore` 排除），**任何源码文件都不含密钥**，可放心公开。
+
 ### 第 1 步：克隆
 
 ```powershell
@@ -163,6 +165,7 @@ python -m streamlit run web_ui.py
    - 该脚本**自带 pip 引导**：便携 Python 若缺 pip，会自动下载 `get-pip.py` 装好。
    - 该脚本**自动识别显卡**：检测到 `nvidia-smi` 装 CUDA 12.1 版 torch；否则装 CPU 版 torch（体积小、纯 CPU 可跑）。
 3. 填写 DeepSeek Key：改环境变量、`start_app.bat` 里的 `DEEPSEEK_API_KEY`，或启动后在侧栏填写。
+   - 侧栏「保存到后台」会把 Key 写入项目根 **`key.txt`**（单行明文，已在 `.gitignore` 中排除），**源码本身永不含密钥**。
    - 侧栏「🤖 DeepSeek 多模态 → 启用 AI 联网问答」**总开关**：关闭后前端只做本地检索 + 重排，完全不联网（纯离线可用）。
    - 也可用环境变量 `USE_LLM=0` 全局关闭。
 4. 双击 `start_app.bat` 启动，浏览器会自动打开 http://127.0.0.1:8501
@@ -173,7 +176,7 @@ python -m streamlit run web_ui.py
 完整拷贝整个 `rag_project` 文件夹（**含 `portable_python/` 与 `models/`**），对方无需装 Python / 模型 / 依赖 / 配置环境，直接双击 `start_app.bat`。
 
 > ℹ️ 这与「从 GitHub 克隆」不同：GitHub 仓库只有源码，clone 后需按上文自行准备 Python 与模型；而**整文件夹拷贝**是真正零配置的绿色分发方式。
-> ⚠️ 分发前请清空自己的 DeepSeek Key（前端点「清除 Key」，或手动清 config.py / start_app.bat / 环境变量）。
+> ⚠️ 分发前请清空自己的 DeepSeek Key（前端点「清除 Key」，或直接删除项目根 `key.txt`）。
 
 ## 扩展开发
 - **新增一类文档**：在 `chunk_splitter.py` 新增 `split_xxx()`，在 `SPLIT_FUNC_MAP` 注册一行即可，其他代码零改动。

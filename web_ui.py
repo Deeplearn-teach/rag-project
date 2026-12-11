@@ -182,35 +182,35 @@ def main():
                            help="关闭后仅做本地检索 + 重排，完全不联网（可离线使用）")
         st.session_state["_use_llm"] = llm_on
         Config.USE_LLM = llm_on
-        # ---- API Key：默认取后台 config.py 里保存的值 ----
+        # ---- API Key：默认取 key.txt / 环境变量里保存的值 ----
         if "_dk" not in st.session_state:
             st.session_state["_dk"] = Config.DEEPSEEK_API_KEY or ""
-        _back = Config.DEEPSEEK_API_KEY or ""            # 后台已保存（config.py）
+        _back = Config.DEEPSEEK_API_KEY or ""            # 后台已保存（key.txt）
         _env = os.environ.get("DEEPSEEK_API_KEY", "")     # 环境变量（优先级更高）
-        _tip = ("已从后台 config.py 载入" if _back else "后台未保存") + (
+        _tip = ("已从后台 key.txt 载入" if _back else "后台未保存") + (
             "  |  环境变量已设（临时最高优先级）" if _env else "")
         st.caption("API Key 状态：" + _tip)
         key_input = st.text_input("DeepSeek API Key", type="password",
                                   value=st.session_state.get("_dk", ""),
                                   placeholder="sk-...",
                                   disabled=not llm_on,
-                                  help="仅保存在本地 config.py，不联网、不外传。")
+                                  help="仅保存在本地 key.txt（不进版本库），不联网、不外传。")
         st.session_state["_dk"] = key_input
         if key_input:
             Config.DEEPSEEK_API_KEY = key_input
 
         _bc1, _bc2 = st.columns(2)
         if _bc1.button("保存到后台", use_container_width=True, disabled=not llm_on,
-                       help="把当前输入写入 config.py 持久化，下次启动自动加载"):
+                       help="把当前输入写入 key.txt 持久化，下次启动自动加载"):
             if key_input.strip():
                 set_api_key(key_input.strip())
                 st.session_state["_dk"] = key_input.strip()
-                st.success("已保存到 config.py")
+                st.success("已保存到 key.txt")
                 st.rerun()
             else:
                 st.warning("输入框为空，没有可保存的 Key。")
         if _bc2.button("清除 Key", use_container_width=True,
-                       help="清除 config.py 中保存的 Key 并清空输入框，同时弹出环境变量"):
+                       help="清除 key.txt 中保存的 Key 并清空输入框，同时弹出环境变量"):
             clear_api_key()
             st.session_state["_dk"] = ""
             st.success("已清除后台保存的 Key。")

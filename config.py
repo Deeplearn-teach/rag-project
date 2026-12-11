@@ -6,7 +6,6 @@ config.py —— 全项目唯一配置中心（各模块共享）
 """
 
 import os
-import re
 
 # 项目根目录 = 本文件所在目录
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -15,6 +14,28 @@ PYTHON_EXE = os.path.join(BASE_DIR, "portable_python", "python.exe")
 
 # 设置文件名（记录用户绑定的 Obsidian 库路径，避免每次手改代码）
 VAULT_SETTING_FILE = os.path.join(BASE_DIR, "vault_dir.txt")
+# API Key 存储文件（与源码分离，已在 .gitignore 中排除，绝不明文进版本库）
+API_KEY_FILE = os.path.join(BASE_DIR, "key.txt")
+
+
+def _load_api_key():
+    """按优先级读取 DeepSeek API Key：
+       1) 环境变量 DEEPSEEK_API_KEY（临时覆盖，优先级最高）
+       2) 项目根 key.txt（前端「保存到后台」写入，单行明文）
+       3) 空串
+    """
+    env = os.environ.get("DEEPSEEK_API_KEY")
+    if env and env.strip():
+        return env.strip()
+    try:
+        if os.path.isfile(API_KEY_FILE):
+            with open(API_KEY_FILE, "r", encoding="utf-8") as f:
+                v = f.read().strip()
+            if v:
+                return v
+    except Exception:
+        pass
+    return ""
 
 
 def _resolve_vault_dir():
@@ -65,10 +86,10 @@ class Config:
     # ---------- DeepSeek 多模态 LLM（唯一联网环节） ----------
     # AI 总开关：False 时前端不做联网问答，仅保留本地检索 + 重排（完全离线）。
     USE_LLM = os.environ.get("USE_LLM", "1").strip().lower() not in ("0", "false", "no", "off")
-    # 优先级：环境变量 DEEPSEEK_API_KEY > 本行字面量。
-    # 前端「保存到后台」会把 Key 写入本行字面量（持久化到本文件）；
-    # 前端「清除 Key」会把本行置空，并弹出当前进程的环境变量。
-    DEEPSEEK_API_KEY = os.environ.get("DEEPSEEK_API_KEY", "")
+    # 优先级：环境变量 DEEPSEEK_API_KEY > 项目根 key.txt > 空串。
+    # Key 单独存放在 key.txt（已在 .gitignore 中排除），源码本身永不含密钥，
+    # 因此可以安全地把本文件提交到公开仓库。
+    DEEPSEEK_API_KEY = _load_api_key()
     DEEPSEEK_BASE_URL = os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
     DEEPSEEK_MODEL = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat")
     LLM_TEMPERATURE = 0.2
@@ -123,35 +144,36 @@ def list_vault_md_files(vault=None):
 # ======================================================================
 # DeepSeek API Key 持久化（供前端「保存到后台 / 清除」调用）
 # ======================================================================
-# 匹配本文件内类属性行：行首缩进 + DEEPSEEK_API_KEY = ...（整行）
-_API_KEY_LINE_RE = re.compile(r'^([ \t]*)DEEPSEEK_API_KEY\s*=.*$', re.MULTILINE)
-
-
+# 设计要点：Key 只写入项目根的 key.txt（已加入 .gitignore），
+# 绝不回写 config.py 源码 —— 源码可以安全公开，也不会因打包成 exe 而失效。
 def set_api_key(key):
-    """把 DeepSeek API Key 持久化写入【本文件 config.py】的对应行，并同步内存值。
+    """把 DeepSeek API Key 持久化写入项目根 key.txt，并同步内存值。
 
-    - 传空串等价于清除；
-    - 只改动这一行，文件其余内容原样保留；
-    - 写回形式为 os.environ.get(..., "<key>")，环境变量仍可临时覆盖本行；
+    - 传空串等价于清除（删除 key.txt）；
+    - 环境变量 DEEPSEEK_API_KEY 仍可临时覆盖文件值；
     - 清除时同时弹出当前进程的环境变量，保证当前进程立即失效。
     返回写入后的 key。
     """
     key = (key or "").strip()
-    path = os.path.abspath(__file__)
-    with open(path, "r", encoding="utf-8") as f:
-        src = f.read()
 
-    literal = key.replace("\\", "\\\\").replace('"', '\\"')
-    m = _API_KEY_LINE_RE.search(src)
-    indent = m.group(1) if m else "    "
-    new_line = '{}DEEPSEEK_API_KEY = os.environ.get("DEEPSEEK_API_KEY", "{}")'.format(indent, literal)
-    if m:
-        src = src[:m.start()] + new_line + src[m.end():]
+    if not key:
+        # 清除：删除 key.txt
+        try:
+            if os.path.isfile(API_KEY_FILE):
+                os.remove(API_KEY_FILE)
+        except Exception:
+            pass
     else:
-        src = src.rstrip() + "\n" + new_line + "\n"
-
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(src)
+        try:
+            with open(API_KEY_FILE, "w", encoding="utf-8") as f:
+                f.write(key + "\n")
+            # 尽量收紧权限（Windows 上 chmod 语义有限，失败不影响功能）
+            try:
+                os.chmod(API_KEY_FILE, 0o600)
+            except Exception:
+                pass
+        except Exception as e:
+            raise RuntimeError("无法写入 {}：{}".format(API_KEY_FILE, e))
 
     # 同步内存，立即生效
     Config.DEEPSEEK_API_KEY = key
@@ -161,5 +183,5 @@ def set_api_key(key):
 
 
 def clear_api_key():
-    """清除后台 config.py 中保存的 DeepSeek API Key。"""
+    """清除 key.txt 中保存的 DeepSeek API Key。"""
     return set_api_key("")

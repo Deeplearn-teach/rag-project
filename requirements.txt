@@ -1,0 +1,26 @@
+# ============================================================
+# Markdown 离线 RAG 知识库系统 —— 依赖清单
+# 说明：
+#   - torch 单独在 install_deps.bat 里安装（按有无 N 卡自动选 CPU / CUDA 版）
+#   - 其余依赖由 pip 从镜像站安装（会自动带上传递依赖）
+# ============================================================
+
+# --- 本地离线向量 / 重排模型（torch 由 bat 单独装）---
+FlagEmbedding>=1.2.10
+sentence-transformers>=2.6.0
+transformers>=4.40.0
+numpy>=1.24,<2.0
+
+# --- 本地持久化向量库 ---
+chromadb>=0.4.24
+
+# --- Markdown 结构化切分 ---
+langchain-text-splitters>=0.2.0
+langchain-core>=0.2.0
+mistune==2.0.4
+
+# --- 前端 ---
+streamlit>=1.32.0
+
+# --- 多模态 LLM（DeepSeek，OpenAI 兼容）---
+openai>=1.30.0

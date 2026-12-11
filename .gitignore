@@ -1,0 +1,54 @@
+# ============================================================
+# Markdown 离线 RAG 知识库系统 —— Git 忽略规则
+# ============================================================
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ---------- 便携运行时 / 离线模型（体积过大，不入库）----------
+# portable_python ≈ 1.5 GB / 5.9 万文件；models ≈ 4.4 GB
+# 二者合计远超 GitHub 单文件 100 MB 硬限制与仓库 1 GB 建议上限。
+# 需要分发时请用 GitHub Releases 挂压缩包。
+portable_python/
+models/
+torchinductor_*/
+_get-pip.py
+
+# ---------- 运行期生成物 ----------
+chroma_db/
+img/
+vault_dir.txt
+*.log
+*.err
+
+# ---------- 密钥安全兜底 ----------
+.env
+.env.*
+*.env
+key.txt
+config.py.bak_apikey
+
+# ---------- 隐私兜底（本地路径 / 内网与公网 IP / 阅读历史）----------
+test/_ui_test.log
+test/_ui_test.log.err
+vault/.obsidian/workspace.json
+
+# ---------- IDE / 编辑器 ----------
+.idea/
+.vscode/
+*.swp
+*~
+
+# ---------- 操作系统 ----------
+desktop.ini
+Thumbs.db
+.DS_Store
